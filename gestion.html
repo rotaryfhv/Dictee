@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gestion de la dictée</title>
+<style>
+body{font:16px/1.4 system-ui,sans-serif;max-width:800px;margin:auto;padding:16px;color:#1d2433}
+h1{color:#17458F;font-size:22px}
+input,select,button{font:inherit;padding:8px;border:1px solid #c9d6ee;border-radius:6px}
+button{background:#17458F;color:#fff;border:0;cursor:pointer}
+.barre{display:flex;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{text-align:left;padding:6px;border-bottom:1px solid #c9d6ee}
+td input[type=number]{width:70px}
+.signature{display:none}
+@media print{
+  .barre,#msg,.saisie{display:none}
+  .signature{display:table-cell;width:35%}
+  input{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<h1>Dictée du 30 janvier 2027 : inscrits</h1>
+<form id="login" class="barre"><input id="mdp" type="password" placeholder="Mot de passe" required><button>Ouvrir</button></form>
+<p id="msg" role="status"></p>
+<section id="app" hidden>
+  <div class="barre">
+    <select id="tri"><option value="alpha">Ordre alphabétique</option><option value="place">Ordre des places</option></select>
+    <select id="filtre"><option value="tous">Tous</option><option value="adultes">Adultes</option><option value="enfants">Enfants et étudiants</option><option value="impayes">Adultes non réglés</option></select>
+    <input id="cherche" type="search" placeholder="Chercher un nom">
+    <button id="num">Attribuer les places manquantes</button>
+    <button id="imp">Imprimer l’émargement</button>
+    <button id="maj">Actualiser</button>
+  </div>
+  <p id="bilan"></p>
+  <table><thead><tr><th>Place</th><th>Nom</th><th>Catégorie</th><th class="saisie">Réglé</th><th class="signature">Signature</th></tr></thead><tbody id="liste"></tbody></table>
+</section>
+<script>
+const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbxEERmfxflprlyi8hiK7OqSaCGXItjILbDDwCujgjGY8witq7Xd1pDBT2yNkSzGLQw/exec';
+const $ = id => document.getElementById(id);
+let inscrits = [], mdp = '';
+
+async function appel(donnees) {
+  $('msg').textContent = 'Chargement…';
+  try {
+    const r = await (await fetch(URL_SCRIPT, { method: 'POST', body: JSON.stringify({ action: 'liste', mdp, ...donnees }) })).json();
+    if (r.ok) { inscrits = r.inscrits; $('login').hidden = true; $('app').hidden = false; }
+    $('msg').textContent = r.ok ? '' : r.message;
+  } catch { $('msg').textContent = 'Connexion impossible. Réessayez.'; }
+  afficher();
+}
+
+function afficher() {
+  const f = $('filtre').value, q = $('cherche').value.toLowerCase();
+  const nom = p => p.nom + ' ' + p.prenom;
+  const vus = inscrits
+    .filter(p => f === 'tous' || (f === 'adultes' && p.adulte) || (f === 'enfants' && !p.adulte) || (f === 'impayes' && p.adulte && !p.regle))
+    .filter(p => nom(p).toLowerCase().includes(q))
+    .sort((a, b) => ($('tri').value === 'place' ? (a.place || 1e9) - (b.place || 1e9) : 0) || nom(a).localeCompare(nom(b), 'fr'));
+  $('liste').replaceChildren(...vus.map(p => {
+    const tr = document.createElement('tr');
+    const cellule = (contenu, classe = '') => { const td = tr.insertCell(); td.className = classe; td.append(contenu); };
+    const modifier = x => appel({ action: 'modifier', ligne: p.ligne, email: p.email, prenom: p.prenom, ...x });
+    const place = Object.assign(document.createElement('input'), { type: 'number', min: 1, value: p.place });
+    place.onchange = () => modifier({ place: place.value });
+    cellule(place);
+    cellule(nom(p));
+    cellule(p.adulte ? 'Adulte' : 'Enfant / étudiant');
+    let regle = '';
+    if (p.adulte) {
+      regle = Object.assign(document.createElement('input'), { type: 'checkbox', checked: p.regle });
+      regle.onchange = () => modifier({ regle: regle.checked });
+    }
+    cellule(regle, 'saisie');
+    cellule('', 'signature');
+    return tr;
+  }));
+  const adultes = inscrits.filter(p => p.adulte);
+  const somme = l => l.reduce((s, p) => s + p.tarif, 0);
+  $('bilan').textContent = `${vus.length} affichés sur ${inscrits.length}. Adultes : ${adultes.length}, enfants et étudiants : ${inscrits.length - adultes.length}. Réglé : ${somme(adultes.filter(p => p.regle))} € sur ${somme(adultes)} €.`;
+}
+
+$('login').onsubmit = e => { e.preventDefault(); mdp = $('mdp').value; appel(); };
+$('tri').onchange = $('filtre').onchange = $('cherche').oninput = afficher;
+$('maj').onclick = () => appel();
+$('num').onclick = () => appel({ action: 'numeroter' });
+$('imp').onclick = () => print();
+</script>
+</body>
+</html>
