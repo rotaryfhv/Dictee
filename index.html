@@ -49,7 +49,7 @@ small{display:block;color:#5c6578}
   </form>
 </main>
 <script>
-const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbxEERmfxflprlyi8hiK7OqSaCGXItjILbDDwCujgjGY8witq7Xd1pDBT2yNkSzGLQw/exec';
+const URL_SCRIPT = 'COLLER_ICI_L_URL_/exec';
 const f = document.getElementById('f'), msg = document.getElementById('msg'), btn = f.querySelector('button');
 f.addEventListener('submit', async e => {
   e.preventDefault();
@@ -66,6 +66,8 @@ f.addEventListener('submit', async e => {
   }
   btn.disabled = false;
 });
+// accès caché : triple clic sur le titre
+document.querySelector('h1').onclick = e => { if (e.detail === 3) location.href = 'gestion.html'; };
 </script>
 </body>
 </html>
