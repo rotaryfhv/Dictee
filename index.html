@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La dictée du Rotary : inscription</title>
+<link href="https://fonts.googleapis.com/css2?family=Playwrite+FR+Moderne&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--encre:#17458F;--or:#F7A81B;--marge:#d9535f;--ligne:#c9d6ee}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#1d2433;font:17px/1.5 'Source Sans 3',sans-serif}
+main{max-width:460px;margin:auto;padding:28px 20px}
+header{border-left:2px solid var(--marge);padding-left:16px;margin-bottom:28px;
+  background:repeating-linear-gradient(#fff 0 31px,var(--ligne) 31px 32px)}
+h1{margin:0;color:var(--encre);font:400 26px/64px 'Playwrite FR Moderne',cursive}
+header p{margin:0;line-height:32px}
+label{display:block;margin-top:18px;font-weight:600}
+input[type=text],input[type=email]{width:100%;font:inherit;border:0;border-bottom:2px solid var(--ligne);padding:8px 0;background:none}
+input:focus{outline:0;border-color:var(--encre)}
+fieldset{border:0;padding:0;margin:22px 0 0}
+legend{font-weight:600;padding:0}
+.choix{display:flex;gap:10px;align-items:center;font-weight:400;border:1px solid var(--ligne);border-radius:6px;padding:12px;margin-top:10px}
+.choix b{margin-left:auto;color:var(--encre);white-space:nowrap}
+input[type=radio]{accent-color:var(--encre)}
+button{width:100%;margin-top:26px;padding:14px;border:0;border-radius:6px;background:var(--encre);color:#fff;font:600 18px 'Source Sans 3',sans-serif;cursor:pointer;border-bottom:4px solid var(--or)}
+button:disabled{opacity:.6}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#msg{min-height:1.5em;font-weight:600}
+.piege{position:absolute;left:-9999px}
+small{display:block;color:#5c6578}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>La dictée du Rotary</h1><p>Samedi 30 janvier 2027<br>Salle de bal de Fourmies</p></header>
+  <form id="f">
+    <label>Nom <input type="text" name="nom" autocomplete="family-name" maxlength="60" required></label>
+    <label>Prénom <input type="text" name="prenom" autocomplete="given-name" maxlength="60" required></label>
+    <label>Adresse e-mail <input type="email" name="email" autocomplete="email" maxlength="120" required></label>
+    <fieldset>
+      <legend>Catégorie</legend>
+      <label class="choix"><input type="radio" name="categorie" value="adulte" required> Adulte <b>2 €</b></label>
+      <label class="choix"><input type="radio" name="categorie" value="jeune"> Étudiant, lycéen, collégien ou primaire <b>Gratuit</b></label>
+    </fieldset>
+    <input class="piege" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button>S’inscrire</button>
+    <p id="msg" role="status"></p>
+    <small>Vos coordonnées servent uniquement à organiser la dictée.</small>
+  </form>
+</main>
+<script>
+const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbxEERmfxflprlyi8hiK7OqSaCGXItjILbDDwCujgjGY8witq7Xd1pDBT2yNkSzGLQw/exec';
+const f = document.getElementById('f'), msg = document.getElementById('msg'), btn = f.querySelector('button');
+f.addEventListener('submit', async e => {
+  e.preventDefault();
+  btn.disabled = true;
+  msg.textContent = 'Envoi en cours…';
+  try {
+    // corps en texte brut : évite le blocage CORS avec Apps Script
+    const r = await fetch(URL_SCRIPT, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+    const d = await r.json();
+    if (d.ok) { f.reset(); msg.textContent = 'Inscription enregistrée. Un e-mail de confirmation vous est envoyé.'; }
+    else msg.textContent = d.message;
+  } catch {
+    msg.textContent = 'Connexion impossible. Vérifiez votre réseau puis réessayez.';
+  }
+  btn.disabled = false;
+});
+</script>
+</body>
+</html>
